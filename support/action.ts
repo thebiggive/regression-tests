@@ -1,5 +1,36 @@
 import { checkIfElementExists } from './check';
 
+const staleElementRetryAttempts = 5;
+const staleElementRetryDelay = 500;
+
+export async function retryIfStale<T>(description: string, operation: () => Promise<T>): Promise<T> {
+    return retryStaleOperation(description, operation, 1);
+}
+
+async function retryStaleOperation<T>(
+    description: string,
+    operation: () => Promise<T>,
+    attempt: number,
+): Promise<T> {
+    try {
+        return await operation();
+    } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        const isStaleElementError = /stale element|no longer attached to (?:the )?DOM/i.test(message);
+
+        if (!isStaleElementError || attempt === staleElementRetryAttempts) {
+            throw error;
+        }
+
+        console.log(
+            `ACTION: Retrying ${description} after stale element error `
+            + `(${attempt}/${staleElementRetryAttempts - 1})`
+        );
+        await new Promise((resolve) => setTimeout(resolve, staleElementRetryDelay));
+        return retryStaleOperation(description, operation, attempt + 1);
+    }
+}
+
 /**
  * Click on element
  *
@@ -9,15 +40,17 @@ import { checkIfElementExists } from './check';
 export async function clickSelector(selector: string, options = {}) {
     console.log(`ACTION: Click "${selector}"`);
 
-    if (!(await checkIfElementExists(selector))) {
-        throw new Error(`Expected element "${selector}" to exist`);
-    }
+    await retryIfStale(`click "${selector}"`, async () => {
+        if (!(await checkIfElementExists(selector))) {
+            throw new Error(`Expected element "${selector}" to exist`);
+        }
 
-    if (!(await $(selector).isClickable())) {
-        await $(selector).scrollIntoView();
-    }
+        if (!(await $(selector).isClickable())) {
+            await $(selector).scrollIntoView();
+        }
 
-    await $(selector).click(options);
+        await $(selector).click(options);
+    });
 }
 
 /**
@@ -92,11 +125,13 @@ export async function clickBigGiveButtonWithText(text: string) {
 export async function inputSelectorValue(selector: string, value: string) {
     console.log(`ACTION: Input "${selector}" with "${value}"`);
 
-    if (!(await checkIfElementExists(selector))) {
-        throw new Error(`Expected element "${selector}" to exist`);
-    }
+    await retryIfStale(`input into "${selector}"`, async () => {
+        if (!(await checkIfElementExists(selector))) {
+            throw new Error(`Expected element "${selector}" to exist`);
+        }
 
-    await $(selector).setValue(value);
+        await $(selector).setValue(value);
+    });
 }
 
 /**
@@ -108,15 +143,17 @@ export async function inputSelectorValue(selector: string, value: string) {
 export async function setSelectOption(selector: string, value: string) {
     console.log(`ACTION: Set select option "${selector}" value "${value}"`);
 
-    if (!(await checkIfElementExists(selector))) {
-        throw new Error(`Expected element "${selector}" to exist`);
-    }
+    await retryIfStale(`set select option on "${selector}"`, async () => {
+        if (!(await checkIfElementExists(selector))) {
+            throw new Error(`Expected element "${selector}" to exist`);
+        }
 
-    if (!(await $(selector).isClickable())) {
-        await $(selector).scrollIntoView();
-    }
+        if (!(await $(selector).isClickable())) {
+            await $(selector).scrollIntoView();
+        }
 
-    await $(selector).selectByAttribute('value', value);
+        await $(selector).selectByAttribute('value', value);
+    });
 }
 
 /**
