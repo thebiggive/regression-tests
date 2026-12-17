@@ -1,9 +1,10 @@
 const { config } = require('./wdio.BASE.conf.cjs');
+const { chromiumVersion } = require('./wdio.chromium-version.cjs');
 
 config.capabilities = [{
     browserName: 'chrome',
     platform: 'WIN11',
-    version: 'latest',
+    version: chromiumVersion,
     build: config.build,
 }];
 config.services.push('testingbot');

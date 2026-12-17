@@ -1,9 +1,10 @@
 const { config } = require('./wdio.BASE.conf.cjs');
+const { chromiumVersion } = require('./wdio.chromium-version.cjs');
 
 config.capabilities = [{
     browserName: 'microsoftedge',
     platform: 'WIN11',
-    version: 'latest',
+    version: chromiumVersion,
     build: config.build,
     // MS Edge, like IE, seems to also have problems with scroll mgmt behaviour.
     // https://stackoverflow.com/questions/52276194
